@@ -193,7 +193,7 @@ footer{background:#060e1a;padding:24px 48px;display:flex;justify-content:space-b
   <div class="page-hero">
     <div class="page-eye" data-en="SOLANA Condo Association" data-es="Asociación de Condóminos SOLANA">SOLANA Condo Association</div>
     <h1 class="page-title" data-en="Guest Registration Forms" data-es="Formularios de Registro de Huéspedes">Guest Registration Forms</h1>
-    <p class="page-sub" data-en="Fill all three sections and submit. A PDF matching SOLANA's format downloads automatically and is sent to administration." data-es="Completa las tres secciones y envía. Un PDF con el formato de SOLANA se descarga automáticamente y se envía a la administración.">Fill all three sections and submit. A PDF matching SOLANA's format downloads automatically and is sent to administration.</p>
+    <p class="page-sub" data-en="Fill all three sections and submit. Stockman 21 receives the registration, and a PDF in SOLANA's format downloads to your device." data-es="Completa las tres secciones y envía. Stockman 21 recibe el registro y se descarga en tu dispositivo un PDF con el formato de SOLANA.">Fill all three sections and submit. Stockman 21 receives the registration, and a PDF in SOLANA's format downloads to your device.</p>
   </div>
 
   <div class="form-wrap">
@@ -201,7 +201,6 @@ footer{background:#060e1a;padding:24px 48px;display:flex;justify-content:space-b
 
     <form id="solana-form" onsubmit="handleSubmit(event)">
       <input type="hidden" name="access_key" value="f80fd2dc-5ff8-4763-aada-9138f2035285">
-      <input type="hidden" name="cc_email" id="cc-field" value="emiliolopez.dh@gmail.com">
       <input type="hidden" name="from_name" value="Stockman 21 | Suite Solana">
       <input type="hidden" name="_captcha" value="false">
       <input type="hidden" name="redirect" value="false">
@@ -403,33 +402,22 @@ footer{background:#060e1a;padding:24px 48px;display:flex;justify-content:space-b
         </div>
       </div>
 
-      <!-- CLIENT EMAIL -->
-      <div class="fsec" style="margin-bottom:24px;">
-        <div class="fsec-head">
-          <div class="fsec-num">✉</div>
-          <div class="fsec-title" data-en="Send to Guest / Client" data-es="Enviar a Huésped / Cliente">Send to Guest / Client</div>
-        </div>
-        <div class="fsec-body">
-          <div class="field" style="margin-bottom:0;">
-            <label data-en="Client email — receives SOLANA forms + link to rules" data-es="Correo del cliente — recibirá los formularios SOLANA + liga a reglamentos">Client email — receives SOLANA forms + link to rules</label>
-            <input type="email" id="client_email" placeholder="client@email.com">
-          </div>
-        </div>
-      </div>
+      <p class="page-sub" style="margin-bottom:24px;"><a href="solana-rules.html" target="_blank" rel="noopener" style="color:var(--gold);" data-en="Read the full SOLANA Pool &amp; Parking Rules" data-es="Leer el reglamento completo de alberca y estacionamiento de SOLANA">Read the full SOLANA Pool &amp; Parking Rules</a></p>
 
       <!-- SUBMIT -->
       <button type="submit" class="btn-submit" id="submit-btn">
-        <span data-en="SEND FORMS — SOLANA ADMINISTRATION + CLIENT" data-es="ENVIAR FORMULARIOS — ADMINISTRACIÓN SOLANA + CLIENTE">SEND FORMS — SOLANA ADMINISTRATION + CLIENT</span>
+        <span data-en="SEND REGISTRATION" data-es="ENVIAR REGISTRO">SEND REGISTRATION</span>
       </button>
 
+      <p id="send-error" role="alert" style="display:none;margin-top:18px;padding:16px 20px;border:1px solid #d98c7a;color:#f3c3b6;font-size:13px;line-height:1.7;"></p>
     </form>
 
     <!-- SUCCESS -->
     <div id="success-msg">
       <div class="s-icon">✓</div>
       <h3 data-en="Forms Submitted Successfully" data-es="Formularios Enviados Exitosamente">Forms Submitted Successfully</h3>
-      <p data-en="A copy has been sent to stockman21ceo@gmail.com and to SOLANA administration (emiliolopez.dh@gmail.com)." data-es="Se envió una copia a stockman21ceo@gmail.com y a la administración de SOLANA (emiliolopez.dh@gmail.com).">A copy has been sent to stockman21ceo@gmail.com and to SOLANA administration (emiliolopez.dh@gmail.com).</p>
-      <div class="pdf-note" data-en="The PDF document (3 pages, SOLANA format) was downloaded automatically to your device. Check your Downloads folder." data-es="El documento PDF (3 páginas, formato SOLANA) se descargó automáticamente en tu dispositivo. Revisa tu carpeta de Descargas.">The PDF document (3 pages, SOLANA format) was downloaded automatically to your device. Check your Downloads folder.</div>
+      <p data-en="Stockman 21 has received the registration and will forward it to SOLANA administration." data-es="Stockman 21 recibió el registro y lo hará llegar a la administración de SOLANA.">Stockman 21 has received the registration and will forward it to SOLANA administration.</p>
+      <div class="pdf-note" data-en="The PDF document (SOLANA format) was downloaded automatically to your device. Check your Downloads folder." data-es="El documento PDF (formato SOLANA) se descargó automáticamente en tu dispositivo. Revisa tu carpeta de Descargas.">The PDF document (SOLANA format) was downloaded automatically to your device. Check your Downloads folder.</div>
     </div>
 
   </div><!-- /form-wrap -->
@@ -1049,12 +1037,7 @@ async function handleSubmit(e) {
   btn.disabled = true;
   btn.querySelector('span').textContent = currentLang === 'en' ? 'Sending…' : 'Enviando…';
 
-  // 1. Set CC dynamically (SOLANA admin + client if provided)
-  const clientEmail = (document.getElementById('client_email').value || '').trim();
-  const ccList = clientEmail
-    ? `emiliolopez.dh@gmail.com, ${clientEmail}`
-    : 'emiliolopez.dh@gmail.com';
-  document.getElementById('cc-field').value = ccList;
+  document.getElementById('send-error').style.display = 'none';
 
   // 2. Build formatted email body
   document.getElementById('email-body').value = buildEmailBody();
@@ -1078,6 +1061,19 @@ async function handleSubmit(e) {
     if (!emailOk) console.warn('Web3Forms:', json);
   } catch(err) {
     console.warn('Email error:', err);
+  }
+
+  // Never show success for something the mail service did not accept
+  if (!emailOk) {
+    const box = document.getElementById('send-error');
+    box.textContent = currentLang === 'en'
+      ? 'We could not confirm that the registration was sent. Please check with Stockman 21 before sending it again.'
+      : 'No pudimos confirmar el envío del registro. Consulta con Stockman 21 antes de enviarlo otra vez.';
+    box.style.display = 'block';
+    btn.disabled = false;
+    const label = btn.querySelector('span');
+    label.textContent = label.getAttribute('data-' + currentLang);
+    return;
   }
 
   // 5. Generate & download PDF
