@@ -193,20 +193,13 @@ footer{background:#060e1a;padding:24px 48px;display:flex;justify-content:space-b
   <div class="page-hero">
     <div class="page-eye" data-en="SOLANA Condo Association" data-es="Asociación de Condóminos SOLANA">SOLANA Condo Association</div>
     <h1 class="page-title" data-en="Guest Registration Forms" data-es="Formularios de Registro de Huéspedes">Guest Registration Forms</h1>
-    <p class="page-sub" data-en="Fill all three sections and submit. Stockman 21 receives the registration, and a PDF in SOLANA's format downloads to your device." data-es="Completa las tres secciones y envía. Stockman 21 recibe el registro y se descarga en tu dispositivo un PDF con el formato de SOLANA.">Fill all three sections and submit. Stockman 21 receives the registration, and a PDF in SOLANA's format downloads to your device.</p>
+    <p class="page-sub" data-en="Fill all three sections and submit. The registration is emailed to SOLANA administration, and a PDF in SOLANA's format downloads to your device." data-es="Completa las tres secciones y envía. El registro se envía por correo a la administración de SOLANA y se descarga en tu dispositivo un PDF con el formato de SOLANA.">Fill all three sections and submit. The registration is emailed to SOLANA administration, and a PDF in SOLANA's format downloads to your device.</p>
   </div>
 
   <div class="form-wrap">
     <a href="huatulco.html" class="back-link">← <span data-en="Back to Huatulco" data-es="Regresar a Huatulco">Back to Huatulco</span></a>
 
     <form id="solana-form" onsubmit="handleSubmit(event)">
-      <input type="hidden" name="access_key" value="f80fd2dc-5ff8-4763-aada-9138f2035285">
-      <input type="hidden" name="from_name" value="Stockman 21 | Suite Solana">
-      <input type="hidden" name="_captcha" value="false">
-      <input type="hidden" name="redirect" value="false">
-      <textarea name="message" id="email-body" style="display:none;"></textarea>
-      <input type="hidden" name="subject" id="form-subject" value="SOLANA Guest Access Form — Suite Solana B-201">
-
       <!-- ═══════════════════════════
            SECTION 1 — ACCESS FORM
       ════════════════════════════ -->
@@ -406,7 +399,7 @@ footer{background:#060e1a;padding:24px 48px;display:flex;justify-content:space-b
 
       <!-- SUBMIT -->
       <button type="submit" class="btn-submit" id="submit-btn">
-        <span data-en="SEND REGISTRATION" data-es="ENVIAR REGISTRO">SEND REGISTRATION</span>
+        <span data-en="SEND TO SOLANA ADMINISTRATION" data-es="ENVIAR A LA ADMINISTRACIÓN DE SOLANA">SEND TO SOLANA ADMINISTRATION</span>
       </button>
 
       <p id="send-error" role="alert" style="display:none;margin-top:18px;padding:16px 20px;border:1px solid #d98c7a;color:#f3c3b6;font-size:13px;line-height:1.7;"></p>
@@ -416,7 +409,7 @@ footer{background:#060e1a;padding:24px 48px;display:flex;justify-content:space-b
     <div id="success-msg">
       <div class="s-icon">✓</div>
       <h3 data-en="Forms Submitted Successfully" data-es="Formularios Enviados Exitosamente">Forms Submitted Successfully</h3>
-      <p data-en="Stockman 21 has received the registration and will forward it to SOLANA administration." data-es="Stockman 21 recibió el registro y lo hará llegar a la administración de SOLANA.">Stockman 21 has received the registration and will forward it to SOLANA administration.</p>
+      <p id="success-text" data-en="The registration was emailed to SOLANA administration, with a copy to Stockman 21." data-es="El registro se envió por correo a la administración de SOLANA, con copia a Stockman 21.">The registration was emailed to SOLANA administration, with a copy to Stockman 21.</p>
       <div class="pdf-note" data-en="The PDF document (SOLANA format) was downloaded automatically to your device. Check your Downloads folder." data-es="El documento PDF (formato SOLANA) se descargó automáticamente en tu dispositivo. Revisa tu carpeta de Descargas.">The PDF document (SOLANA format) was downloaded automatically to your device. Check your Downloads folder.</div>
     </div>
 
@@ -476,9 +469,6 @@ function setLang(lang) {
   document.getElementById('waiver-es').style.display  = lang === 'es' ? 'block' : 'none';
   document.getElementById('rules-en').style.display   = lang === 'en' ? 'block' : 'none';
   document.getElementById('rules-es').style.display   = lang === 'es' ? 'block' : 'none';
-  document.getElementById('form-subject').value = lang === 'en'
-    ? 'SOLANA Guest Access Form — Suite Solana B-201'
-    : 'Formulario de Acceso SOLANA — Suite Solana B-201';
   // Placeholders
   document.querySelectorAll('[data-ph-en]').forEach(el => {
     el.placeholder = el.getAttribute('data-ph-' + lang);
@@ -948,142 +938,76 @@ function generatePDF() {
   return fileName;
 }
 
-/* ── EMAIL BODY BUILDER ───────────────── */
-function buildEmailBody() {
-  const ownerName  = val('owner_name')   || 'Román Méndez';
-  const ownerPhone = val('owner_phone')  || '+1 514 427 1983';
-  const condoNum   = val('condo_number') || 'B-201';
-  const mgrName    = val('manager_name') || 'Stockman 21 International';
-  const carModel   = val('car_model');
-  const carPlate   = val('car_plate');
-  const today      = new Date().toLocaleDateString('en-CA');
-  const RULES_URL  = 'https://stockman21international.github.io/solana-rules.html';
+/* ── FORM SUBMIT ──────────────────────── */
+const SEND_URL = 'https://bruno-fusion.onrender.com/solana-registro';
+// Wakes the mail service while the form is being filled.
+fetch(SEND_URL).catch(() => {});
 
-  const guests = [1,2,3,4,5,6]
-    .map(i => ({ n: val(`g${i}_name`), e: fmtDate(val(`g${i}_entry`)), x: fmtDate(val(`g${i}_exit`)) }))
-    .filter(g => g.n);
+const SEND_ERRORS = {
+  guests: ['Enter the name, entry date and exit date of each guest, starting with guest 1.', 'Escribe el nombre, la entrada y la salida de cada huésped, empezando por el 1.'],
+  signatures: ['Write at least one guest name under the waiver and one under the rules.', 'Escribe al menos un nombre en la exención y otro en el reglamento.'],
+  invalid: ['Nothing was sent. Please check the names (letters only), the dates and the vehicle.', 'No se envió nada. Revisa los nombres (solo letras), las fechas y el vehículo.'],
+  later: ['Nothing was sent. There were too many registrations in a short time. Please try again in an hour.', 'No se envió nada. Hubo demasiados registros en poco tiempo. Inténtalo de nuevo en una hora.'],
+  not_sent: ['Nothing was sent. The mail service is not available right now. Please try again in a few minutes.', 'No se envió nada. El servicio de correo no está disponible ahora. Inténtalo de nuevo en unos minutos.'],
+  uncertain: ['We could not confirm that the registration was sent. Please check with Stockman 21 before sending it again.', 'No pudimos confirmar el envío del registro. Consulta con Stockman 21 antes de enviarlo otra vez.']
+};
 
-  const minors = [1,2]
-    .map(i => ({ n: val(`m${i}_name`), g: val(`m${i}_guardian`), a: val(`m${i}_age`) }))
-    .filter(m => m.n);
-
-  const wSigs = [1,2,3,4,5,6].map(i => val(`w_sig${i}`)).filter(Boolean);
-  const rSigs = [1,2,3,4].map(i => val(`r_sig${i}`)).filter(Boolean);
-
-  // Build separator rows
-  const guestRows = guests.map((g,i) =>
-    `  ${i+1}. ${g.n.padEnd(30,' ')} | Entry: ${g.e.padEnd(12,' ')} | Exit: ${g.x}`
-  ).join('\n') || '  —';
-
-  const minorRows = minors.length
-    ? '\n\nMINORS / MENORES DE EDAD:\n' + minors.map((m,i) => `  ${i+1}. ${m.n} (${m.a} yrs) — Guardian: ${m.g}`).join('\n')
-    : '';
-
-  const waiverSigs = wSigs.map((s,i) => `  ${i+1}. ${s}`).join('\n') || '  —';
-  const rulesSigs  = rSigs.map((s,i) => `  ${i+1}. ${s}`).join('\n') || '  —';
-
-  return `
-ADMON SOLANA — SUITE SOLANA, CONDO ${condoNum}
-Submitted / Enviado: ${today}
-══════════════════════════════════════════════════
-
-SITE ACCESS FORM / FORMULARIO DE ACCESO
-
-  Owner / Propietario : ${ownerName}
-  Phone / Teléfono    : ${ownerPhone}
-  Property Mgr.       : ${mgrName}
-  Condo / Unidad      : ${condoNum}
-
-  GUESTS / HUÉSPEDES:
-${guestRows}${minorRows}
-
-  Vehicle / Vehículo  : ${carModel || '—'}
-  License Plate / Placas: ${carPlate || '—'}
-
-══════════════════════════════════════════════════
-
-WAIVER OF LIABILITY / EXENCIÓN DE RESPONSABILIDAD
-
-  This agreement releases SOLANA from all liability relating
-  to injuries that may occur through the use of common spaces
-  and facilities. By providing their names below, guests agree
-  to hold SOLANA entirely free from any liability.
-
-  Guest signatures / Firmas de huéspedes:
-${waiverSigs}
-
-══════════════════════════════════════════════════
-
-POOL & PARKING RULES / REGLAS DE ALBERCA Y ESTACIONAMIENTO
-
-  Guests acknowledge having read, understood, and agreed to
-  abide by the SOLANA Pool & Parking Rules and Regulations.
-
-  Guest acknowledgments / Acuses de recibo:
-${rulesSigs}
-
-  📋 Full rules / Reglamento completo:
-  ${RULES_URL}
-
-══════════════════════════════════════════════════
-Sent via Stockman 21 / Suite Solana guest registration portal.
-`.trim();
+function showSendError(kind) {
+  const lang = currentLang === 'en' ? 0 : 1;
+  const box = document.getElementById('send-error');
+  box.textContent = SEND_ERRORS[kind][lang];
+  box.style.display = 'block';
+  const btn = document.getElementById('submit-btn');
+  const label = btn.querySelector('span');
+  btn.disabled = false;
+  label.textContent = label.getAttribute('data-' + currentLang);
 }
 
-/* ── FORM SUBMIT ──────────────────────── */
 async function handleSubmit(e) {
   e.preventDefault();
   const btn = document.getElementById('submit-btn');
-  btn.disabled = true;
-  btn.querySelector('span').textContent = currentLang === 'en' ? 'Sending…' : 'Enviando…';
-
   document.getElementById('send-error').style.display = 'none';
 
-  // 2. Build formatted email body
-  document.getElementById('email-body').value = buildEmailBody();
+  // 1. Collect and check
+  const guests = [1,2,3,4,5,6]
+    .map(i => ({ name: val(`g${i}_name`), entry: val(`g${i}_entry`), exit: val(`g${i}_exit`) }))
+    .filter(g => g.name || g.entry || g.exit);
+  const minors = [1,2]
+    .map(i => ({ name: val(`m${i}_name`), guardian: val(`m${i}_guardian`), age: val(`m${i}_age`) }))
+    .filter(m => m.name)
+    .map(m => m.age === '' ? { name: m.name, guardian: m.guardian } : { ...m, age: Number(m.age) });
+  const waiver = [1,2,3,4,5,6].map(i => val(`w_sig${i}`)).filter(Boolean);
+  const rules  = [1,2,3,4].map(i => val(`r_sig${i}`)).filter(Boolean);
+  if (!val('g1_name') || guests.some(g => !g.name || !g.entry || !g.exit)) { showSendError('guests'); return; }
+  if (!waiver.length || !rules.length) { showSendError('signatures'); return; }
 
-  // 3. Update subject with condo + date
-  const condoNum = val('condo_number') || 'B-201';
-  const today = new Date().toLocaleDateString('en-CA');
-  document.getElementById('form-subject').value =
-    `SOLANA Forms — Suite Solana ${condoNum} — ${today}`;
-
-  // 4. Send via Web3Forms
-  let emailOk = false;
+  // 2. Send. Opening the page with "?prueba" delivers to Stockman 21 only.
+  const test = new URLSearchParams(location.search).has('prueba');
+  btn.disabled = true;
+  btn.querySelector('span').textContent = currentLang === 'en' ? 'Sending…' : 'Enviando…';
+  let state = 'uncertain';
   try {
-    const formData = new FormData(document.getElementById('solana-form'));
-    const res = await fetch('https://api.web3forms.com/submit', {
+    const res = await fetch(SEND_URL, {
       method: 'POST',
-      body: formData
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accepted: true, guests, minors, waiver, rules, car: val('car_model'), plate: val('car_plate'), test })
     });
-    const json = await res.json();
-    emailOk = json.success;
-    if (!emailOk) console.warn('Web3Forms:', json);
-  } catch(err) {
-    console.warn('Email error:', err);
+    state = (await res.json()).state;
+  } catch (err) {
+    console.warn('Registration:', err);
   }
+  if (state !== 'sent' && state !== 'already') { showSendError(SEND_ERRORS[state] ? state : 'uncertain'); return; }
 
-  // Never show success for something the mail service did not accept
-  if (!emailOk) {
-    const box = document.getElementById('send-error');
-    box.textContent = currentLang === 'en'
-      ? 'We could not confirm that the registration was sent. Please check with Stockman 21 before sending it again.'
-      : 'No pudimos confirmar el envío del registro. Consulta con Stockman 21 antes de enviarlo otra vez.';
-    box.style.display = 'block';
-    btn.disabled = false;
-    const label = btn.querySelector('span');
-    label.textContent = label.getAttribute('data-' + currentLang);
-    return;
+  // 3. Only now: PDF and confirmation
+  try { generatePDF(); } catch (pdfErr) { console.error('PDF error:', pdfErr); }
+  const text = document.getElementById('success-text');
+  if (state === 'already') {
+    text.setAttribute('data-en', 'This guest was already registered with SOLANA administration, so it was not sent again.');
+    text.setAttribute('data-es', 'Este huésped ya estaba registrado con la administración de SOLANA, así que no se envió otra vez.');
+  } else if (test) {
+    text.setAttribute('data-en', 'Test only: sent to Stockman 21, not to SOLANA administration.');
+    text.setAttribute('data-es', 'Solo es una prueba: se envió a Stockman 21, no a la administración de SOLANA.');
   }
-
-  // 5. Generate & download PDF
-  try {
-    generatePDF();
-  } catch(pdfErr) {
-    console.error('PDF error:', pdfErr);
-  }
-
-  // 6. Show success
   document.getElementById('solana-form').style.display = 'none';
   const sm = document.getElementById('success-msg');
   sm.style.display = 'block';
